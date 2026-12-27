@@ -1,4 +1,4 @@
-"""Draws the two pictures on my profile: banner.svg (by hand, rarely) and stats.svg (every day).
+"""Draws the two pictures on my profile: the banner (by hand, rarely) and the stats (every day).
 
     python art/make.py banner
     GITHUB_TOKEN=... python art/make.py stats
@@ -6,7 +6,6 @@
 Nothing to install. The letters are stored as shapes in glyphs.json, so they look the same everywhere.
 """
 import json, math, os, random, re, sys, urllib.request
-from datetime import date
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -97,7 +96,7 @@ def banner():
 
 
 QUERY = """query($login:String!){user(login:$login){
- contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date weekday contributionCount}}}}
+ contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{contributionCount}}}}
  repositories(first:100,privacy:PUBLIC,isFork:false,ownerAffiliations:OWNER){totalCount nodes{stargazerCount primaryLanguage{name}}}}}"""
 
 
@@ -108,49 +107,63 @@ def ask():
         return json.load(r)["data"]["user"]  # an error stops here, and the last good picture stays up
 
 
-def stats():
-    u = ask()
+THEMES = {
+    "light": {"card": "#ffffff", "edge": "#dde2f7", "number": "#1b2a63", "label": "#5d689a"},
+    "dark": {"card": "#1a2350", "edge": "#35418a", "number": "#ffffff", "label": "#b4bfec"},
+}
+
+
+def star(r=33, inner=.5):
+    pts = [(36 + (r if i % 2 == 0 else r * inner) * math.sin(i * math.pi / 5), 38 - (r if i % 2 == 0 else r * inner) * math.cos(i * math.pi / 5)) for i in range(10)]
+    return "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in pts) + "Z"
+
+
+ICONS = {  # each is drawn in a 72 by 72 box
+    "bolt": '<path d="M42 6L13 41h19l-4 25 31-37H39Z" fill="#6f7bf7" stroke="#6f7bf7" stroke-width="6" stroke-linejoin="round"/>',
+    "flame": '<path d="M37 3C41 18 61 26 61 46a25 25 0 0 1-50 0C11 34 19 30 21 19c6 3 9 7 10 12C36 23 38 14 37 3Z" fill="#ff705c"/><path d="M37 34c2 8 12 11 12 21a13 13 0 0 1-26 0c0-7 5-9 6-14 2 1 4 3 5 6 2-4 3-8 3-13Z" fill="#ffc55c"/>',
+    "star": f'<path d="{star()}" fill="#ffb72e" stroke="#ffb72e" stroke-width="7" stroke-linejoin="round"/><path d="M23 33q3-9 10-13" fill="none" stroke="#ffe3a3" stroke-width="5" stroke-linecap="round"/>',
+    "code": '<rect x="4" y="9" width="64" height="55" rx="15" fill="#b277e6"/><path d="M20 27l11 9.5-11 9.5M38 47h14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
+}
+
+
+def stats(u, theme):
+    """Four cards and the owl: one icon, one number and a few words each."""
     cal, repos = u["contributionsCollection"]["contributionCalendar"], u["repositories"]
-    days = [(i, d) for i, wk in enumerate(cal["weeks"]) for d in wk["contributionDays"]]
     best = run = 0
-    for _, d in days:
-        run = run + 1 if d["contributionCount"] else 0
-        best = max(best, run)
+    for wk in cal["weeks"]:
+        for d in wk["contributionDays"]:
+            run = run + 1 if d["contributionCount"] else 0
+            best = max(best, run)
     # notebooks are Python too
     python = sum((n["primaryLanguage"] or {}).get("name") in ("Python", "Jupyter Notebook") for n in repos["nodes"])
-    w, h, left, right, top, row = 1000, 430, 56, 944, 204, 26
-    step = (right - left) / (len(cal["weeks"]) - 1)
+    stars = sum(n["stargazerCount"] for n in repos["nodes"])
+    cards = [("bolt", cal["totalContributions"], "contributions"), ("flame", best, "day best streak"), ("star", stars, "stars earned"), ("code", python, "Python projects")]
+    c, w, h, cw, ch = THEMES[theme], 1000, 344, 352, 152
     out = []
-    many = lambda n, one, more: (str(n), one if n == 1 else more)
-    numbers = [many(cal["totalContributions"], "contribution in 12 months", "contributions in 12 months"), many(best, "day, longest streak", "days, longest streak"),
-               many(sum(n["stargazerCount"] for n in repos["nodes"]), "star earned", "stars earned"), (f"{python} of {repos['totalCount']}", "projects in Python")]
-    for (big, small), x in zip(numbers, (50, 340, 580, 750)):
-        out += [write(big, x - 2, 98, 84, "display", track=-.01)[0], write(small, x, 134, 21, fill="#c3cdf6")[0]]
-    # one star for each day I worked: weeks go left to right, Sunday to Saturday top to bottom.
-    # The biggest star is smaller than the gap between two weeks, so stars never touch.
-    most = max(d["contributionCount"] for _, d in days) or 1
-    month = None
-    for i, d in days:
-        x, y, n = left + i * step, top + d["weekday"] * row, d["contributionCount"]
-        m = d["date"][:7]
-        if m != month and d["date"][8:] <= "07" and d["weekday"] == 0:
-            month = m
-            out.append(write(date.fromisoformat(d["date"]).strftime("%b"), x, 404, 19, fill="#aeb9ea", anchor="middle")[0])
-        if n:
-            k = math.log(n + 1) / math.log(most + 1)
-            r = step * (.32 + .16 * k)
-            q = r * .19
-            out.append(f'<path class="s" style="animation-delay:-{i * 7 % 28 / 10}s" transform="translate({x:.1f} {y})" d="M0-{r:.1f}Q{q:.1f}-{q:.1f} {r:.1f} 0Q{q:.1f} {q:.1f} 0 {r:.1f}Q-{q:.1f} {q:.1f}-{r:.1f} 0Q-{q:.1f}-{q:.1f} 0-{r:.1f}Z" fill="#ffe6bd" fill-opacity="{.82 + .18 * k:.2f}"/>')
-    label = ", ".join(f"{a} {b}" for a, b in numbers)
+    for i, (icon, n, label) in enumerate(cards):
+        x, y = 274 + (i % 2) * (cw + 20), 4 + (i // 2) * (ch + 24)
+        out.append(f'<rect x="{x}" y="{y + 6}" width="{cw}" height="{ch}" rx="26" fill="{c["edge"]}"/><rect x="{x + 1.5}" y="{y + 1.5}" width="{cw - 3}" height="{ch - 3}" rx="24.5" fill="{c["card"]}" stroke="{c["edge"]}" stroke-width="3"/>'
+                   f'<g transform="translate({x + 28} {y + 40})">{ICONS[icon]}</g>'
+                   + write(f"{n:,}", x + 122, y + 78, 60, "bold", c["number"], track=-.02)[0] + write(label, x + 124, y + 118, 27, fill=c["label"])[0])
+    label = ", ".join(f"{n} {t}" for _, n, t in cards)
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{label}">
-<defs>{SKY}</defs>
-<style>.s{{animation:tw 2.8s ease-in-out infinite alternate}}@keyframes tw{{from{{opacity:.8}}to{{opacity:1}}}}@media (prefers-reduced-motion:reduce){{.s{{animation:none}}}}</style>
-<rect width="{w}" height="{h}" rx="22" fill="url(#sky)"/>
+<style>
+.arm{{transform:rotate(-66deg) scale(.62)}}.tip{{transform:rotate(-14deg)}}.lids{{transform:translateY(-8px);animation:blink 4.6s infinite}}
+g[transform^=matrix] .arm{{animation:wave 5s ease-in-out infinite}}
+@keyframes wave{{0%,48%,100%{{transform:rotate(-66deg) scale(.62)}}58%,74%,90%{{transform:rotate(58deg) scale(.7)}}66%,82%{{transform:rotate(26deg) scale(.7)}}}}
+@keyframes blink{{0%,94%,100%{{transform:translateY(-8px)}}96%,97.5%{{transform:translateY(53px)}}}}
+@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
+</style>
+<ellipse cx="119" cy="329" rx="68" ry="8" fill="{c["edge"]}"/><g transform="translate(20 122) scale(1.24)">{owl()}</g>
 {"".join(out)}
 </svg>
 """
 
 
 if __name__ == "__main__":
-    which = sys.argv[1]
-    (HERE.parent / f"{which}.svg").write_text({"banner": banner, "stats": stats}[which]())
+    if sys.argv[1] == "banner":
+        (HERE.parent / "banner.svg").write_text(banner())
+    else:
+        user = ask()
+        for theme in THEMES:
+            (HERE.parent / f"stats-{theme}.svg").write_text(stats(user, theme))

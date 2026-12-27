@@ -31,6 +31,7 @@ You can [watch five of my projects working](https://saagnik-mondal.github.io/por
 
 ## My year on GitHub
 
-Each star is a day I worked here. The bigger the star, the more I did.
-
-<img src="https://raw.githubusercontent.com/Saagnik-Mondal/Saagnik-Mondal/stats/stats.svg" width="100%" alt="My GitHub activity over the last 12 months, drawn as stars in a night sky">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Saagnik-Mondal/Saagnik-Mondal/stats/stats-dark.svg">
+  <img src="https://raw.githubusercontent.com/Saagnik-Mondal/Saagnik-Mondal/stats/stats-light.svg" width="100%" alt="My contributions and best streak from the last 12 months, stars earned, and number of Python projects">
+</picture>
