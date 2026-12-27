@@ -1,4 +1,4 @@
-<a href="https://saagnik-mondal.github.io/portfolio-sky/"><img src="banner.svg" width="100%" alt="Saagnik Mondal. I build AI that checks its own answers. See my portfolio."></a>
+<a href="https://www.saagnik-mondal.me"><img src="banner.svg" width="100%" alt="Saagnik Mondal. I build AI that checks its own answers. See my portfolio."></a>
 
 Hi, I'm Saagnik. I'm in my final year of Computer Science at Jalpaiguri Government Engineering College, and I build AI systems that can show when they are right and admit when they are not.
 
