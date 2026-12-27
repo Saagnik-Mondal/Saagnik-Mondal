@@ -118,28 +118,31 @@ def stats():
         best = max(best, run)
     # notebooks are Python too
     python = sum((n["primaryLanguage"] or {}).get("name") in ("Python", "Jupyter Notebook") for n in repos["nodes"])
-    w, h, left, right, top, row = 1000, 400, 50, 950, 200, 22
-    step = (right - left) / (len(cal["weeks"]) - 1)
+    w, h, left, right, low, high = 1000, 400, 84, 916, 322, 208
     out = []
     many = lambda n, one, more: (str(n), one if n == 1 else more)
     numbers = [many(cal["totalContributions"], "contribution in 12 months", "contributions in 12 months"), many(best, "day, longest streak", "days, longest streak"),
                many(sum(n["stargazerCount"] for n in repos["nodes"]), "star earned", "stars earned"), (f"{python} of {repos['totalCount']}", "projects in Python")]
     for (big, small), x in zip(numbers, (50, 340, 580, 750)):
         out += [write(big, x - 2, 98, 84, "display", track=-.01)[0], write(small, x, 134, 21, fill="#c3cdf6")[0]]
-    month = None
-    for i, d in days:
-        x, y, n = left + i * step, top + d["weekday"] * row, d["contributionCount"]
-        m = d["date"][5:7]
-        if m != month and d["weekday"] == 0:
-            if month and x < right - 20:
-                out.append(write(date.fromisoformat(d["date"]).strftime("%b"), x, 378, 18, fill="#9aa7dc", anchor="middle")[0])
-            month = m
+    # one star for each of the last 12 months; the more I did, the higher it sits
+    months = {}
+    for _, d in days:
+        months[d["date"][:7]] = months.get(d["date"][:7], 0) + d["contributionCount"]
+    months = sorted(months.items())[-12:]
+    most = max(n for _, n in months) or 1
+    step = (right - left) / (len(months) - 1)
+    spots = [(left + i * step, low - (low - high) * math.sqrt(n / most), m, n) for i, (m, n) in enumerate(months)]
+    out.append('<path d="M' + "L".join(f"{x:.1f} {y:.1f}" for x, y, *_ in spots) + '" fill="none" stroke="#aab6f2" stroke-opacity=".38" stroke-width="1.5"/>')
+    for i, (x, y, m, n) in enumerate(spots):
+        out.append(write(date.fromisoformat(m + "-01").strftime("%b"), x, 372, 20, fill="#aeb9ea", anchor="middle")[0])
         if not n:
-            out.append(f'<circle cx="{x:.1f}" cy="{y}" r="1.3" fill="#8f9be0" opacity=".45"/>')
+            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.2" fill="#aab6f2"/>')
             continue
-        r = min(5.5 + 2.6 * math.log2(n + 1), 19)
-        q = r * .2
-        out.append(f'<circle cx="{x:.1f}" cy="{y}" r="{r:.1f}" fill="url(#glow)"/><path class="s" style="animation-delay:-{(i * 37 % 40) / 10}s" transform="translate({x:.1f} {y})" d="M0-{r:.1f}Q{q * .6:.1f}-{q * .6:.1f} {r:.1f} 0Q{q * .6:.1f} {q * .6:.1f} 0 {r:.1f}Q-{q * .6:.1f} {q * .6:.1f}-{r:.1f} 0Q-{q * .6:.1f}-{q * .6:.1f} 0-{r:.1f}Z" fill="#ffe6bd"/>')
+        r = 8 + 5 * math.sqrt(n / most)
+        q = r * .13
+        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * .8:.1f}" fill="url(#glow)"/><path class="s" style="animation-delay:-{i * 7 % 28 / 10}s" transform="translate({x:.1f} {y:.1f})" d="M0-{r:.1f}Q{q:.1f}-{q:.1f} {r:.1f} 0Q{q:.1f} {q:.1f} 0 {r:.1f}Q-{q:.1f} {q:.1f}-{r:.1f} 0Q-{q:.1f}-{q:.1f} 0-{r:.1f}Z" fill="#ffe6bd"/>')
+        out.append(write(str(n), x, y - r - 9, 19, fill="#ffe6bd", anchor="middle")[0])
     label = ", ".join(f"{a} {b}" for a, b in numbers)
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{label}">
 <defs>{SKY}<radialGradient id="glow"><stop offset="0" stop-color="#ffcf97" stop-opacity=".75"/><stop offset="1" stop-color="#ffb07a" stop-opacity="0"/></radialGradient></defs>
