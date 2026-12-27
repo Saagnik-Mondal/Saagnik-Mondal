@@ -15,7 +15,7 @@ Hi, I'm Saagnik. I'm in my final year of Computer Science at Jalpaiguri Governme
 | [**Fraud and mule accounts**](https://github.com/Saagnik-Mondal/-Detection-of-Suspicious-Transactions-and-Mule-Accounts) | Flags suspicious bank accounts and explains why | 68 of 81 fraud cases caught, 1 false alarm in 9,001 normal rows |
 | **ISL Call** (code private for now) | Video calls that translate Indian Sign Language, live | 79.3% of signs read right, from people it had never seen |
 
-You can [watch five of my projects working](https://www.saagnik-mondal.me/#projects) on my portfolio.
+You can [watch five of my projects working](https://www.saagnik-mondal.me/#work) on my portfolio.
 
 ## Research
 
